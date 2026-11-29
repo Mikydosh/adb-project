@@ -5,8 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Beer Catalog</title>
-    <link rel="icon"
-        href="data:image/svg+xml,<svg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27><text y=%27.9em%27 font-size=%2790%27>🍺</text></svg>">
+    <link rel="icon" type="image/svg+xml" href="img/hop.svg">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="style.css" rel="stylesheet">
@@ -34,29 +33,33 @@
                     placeholder="Search in name, style and description, e.g. ipa">
             </div>
             <button type="submit" class="btn btn-primary">Search</button>
-            <button type="button" class="btn btn-light" id="showAllButton"><i class="bi bi-arrow-counterclockwise"></i> Show all</button>
+            <button type="button" class="btn btn-light" id="showAllButton"><i class="bi bi-arrow-counterclockwise"></i>
+                Show all</button>
         </form>
-
 
         <!-- Title row: message (filled by showMessage) and the New beer button -->
         <div class="toolbar">
             <div>
                 <h2 class="page-title">Beers</h2>
-                <p id="message">The page works. Now connect it to your API.</p>
+                <p id="message">Loading beers…</p>
             </div>
-            <a href="form.html" class="btn btn-primary"><i class="bi bi-plus-lg"></i> New beer</a>
+            <div class="d-flex gap-2">
+                <a href="stats.html" class="btn btn-light"><i class="bi bi-bar-chart"></i> Statistics</a>
+                <a href="form.html" class="btn btn-primary"><i class="bi bi-plus-lg"></i> New beer</a>
+            </div>
         </div>
-
 
         <!-- Table of beers: the rows are created by showBeers() -->
         <div class="table-card">
             <table class="table table-striped table-hover align-middle mb-0">
+                <!-- The column order must match the addCell() calls in showBeers() -->
                 <thead>
                     <tr>
                         <th><i class="bi bi-tag"></i> Name</th>
                         <th><i class="bi bi-droplet"></i> Plato</th>
                         <th><i class="bi bi-bookmark"></i> Style</th>
                         <th><i class="bi bi-percent"></i> ABV</th>
+                        <th><i class="bi bi-building"></i> Brewery</th>
                     </tr>
                 </thead>
                 <tbody id="beerRows"></tbody>
@@ -72,6 +75,7 @@
         // Show a list of beers in the table, with a message about the count
         function showBeers(beers) {
             const rows = document.getElementById("beerRows");
+            // Clear the old rows first
             rows.innerHTML = "";
 
             // Message: nothing found, or how many beers are shown
@@ -89,6 +93,7 @@
             // One table row per beer
             for (const beer of beers) {
                 const row = document.createElement("tr");
+
                 // The name is a link to the Details page of this beer
                 const link = document.createElement("a");
 
@@ -103,6 +108,9 @@
                 addCell(row, beer.plato);
                 addCell(row, beer.style);
                 addCell(row, beer.abv);
+                addCell(row, breweryNames[beer.brewery_id] || "Unknown");
+
+                // Add the finished row to the table
                 rows.appendChild(row);
             }
         }
@@ -135,6 +143,25 @@
         // YOUR CODE (Tutorial 9)
         // =====================================================================
 
+        // Brewery names for the table: brewery_id -> name (filled once when the page opens)
+        const breweryNames = {};
+
+        // GET /breweries: remember the names (14 documents, loaded once)
+        async function loadBreweries() {
+            try {
+                const response = await fetch("/breweries");
+                if (!response.ok) {
+                    return;
+                }
+                const breweries = await response.json();
+                for (const brewery of breweries) {
+                    breweryNames[brewery.brewery_id] = brewery.name;
+                }
+            } catch (error) {
+                // loadBeers() shows the message when the API is not running
+            }
+        }
+
         // GET /beers: load all beers and show them
         async function loadBeers() {
             try {
@@ -153,6 +180,7 @@
 
         // GET /beers/search?query=...: search with the text index (empty text = show all)
         async function searchBeers() {
+            // The text typed by the user (spaces at both ends removed)
             const text = document.getElementById("searchBox").value.trim();
             if (text === "") {
                 loadBeers();
@@ -172,9 +200,12 @@
             }
         }
 
-
-        // When the page opens, load all beers
-        loadBeers();
+        // When the page opens: brewery names first, then all beers
+        async function start() {
+            await loadBreweries();
+            loadBeers();
+        }
+        start();
     </script>
 </body>
 

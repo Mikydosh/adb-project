@@ -1,8 +1,8 @@
 # 🍺 Beer Catalog
 
-Semester project for Advanced Database Systems (UTB FAI Zlín): a beer catalog with a REST API, a web client and a MongoDB Atlas database.
+Beer catalog with a REST API, a web client and a MongoDB Atlas database. Semester project for Advanced Database Systems (UTB FAI Zlín).
 
-## 👤 1. Student and project
+## 👤 Student and project
 
 | | |
 |---|---|
@@ -11,35 +11,41 @@ Semester project for Advanced Database Systems (UTB FAI Zlín): a beer catalog w
 | Project | Beer Catalog |
 | Course | Advanced Database Systems |
 
-**Description.** The application manages a catalog of beers and their breweries. Users can browse and search beers, see a beer with its brewery, and add, edit and delete beers. The client talks only to the REST API, never to the database.
+**Description.** The application manages a catalog of beers and their breweries. Users can browse and search beers, open a beer together with its brewery, add, edit and delete beers, and see simple statistics. The client talks only to the REST API, never directly to the database.
 
-**Screens**
-
-| Screen | File | What it does |
-|---|---|---|
-| Home | `client/index.html` | Beer list, text search, **Show all**, **New beer** |
-| Details | `client/details.html` | One beer with its brewery, **Edit**, **Delete** |
-| New / Edit | `client/form.html` | One form for adding (`POST`) and editing (`PUT`); brewery chosen by name |
-
-**Project structure**
+## 🗂️ Project structure
 
 ```
-backend/     REST API (server.js, package.json, .env.example)
-client/      web client (index.html, details.html, form.html, style.css, img/)
-database/    exported collections (beers.json, breweries.json) and indexes.txt
-README.md    project documentation
+beer-catalog/
+├── backend/                 REST API (Node.js + Express)
+│   ├── server.js            all endpoints, connection to MongoDB Atlas, serves the client files
+│   ├── package.json         dependencies (express, mongodb) and project info
+│   ├── package-lock.json    exact dependency versions used by npm install
+│   └── .env.example         names of the environment variables (copy to .env)
+├── client/                  web client (HTML + Bootstrap + JavaScript)
+│   ├── index.html           Home: beer list, search, New beer, Statistics
+│   ├── details.html         Details: one beer with its brewery, Edit, Delete
+│   ├── form.html            New / Edit: one form for both
+│   ├── stats.html           Statistics: numbers and bars computed by the API
+│   ├── style.css            custom styles on top of Bootstrap
+│   └── img/hop.svg          logo and favicon
+├── database/                data and indexes for MongoDB Atlas
+│   ├── beers.json           export of the beers collection (30 documents)
+│   ├── breweries.json       export of the breweries collection (14 documents)
+│   └── indexes.txt          commands that create the indexes
+└── README.md                project documentation (this file)
 ```
 
-## 🛠️ 2. Technology stack
+Not part of the repository: `backend/.env` (database password) and `backend/node_modules/` (created by `npm install`).
 
-| Layer | Technology |
-| --- | --- |
-| Database | MongoDB Atlas |
-| Backend | Node.js, Express 5, MongoDB Node.js driver |
-| Client | HTML, JavaScript (`fetch`), Bootstrap 5.3 |
-| API testing | Thunder Client |
+## 🛠️ Technology stack
 
-## 🛢 3. Data model
+- Database: MongoDB Atlas
+- Backend: Node.js, Express 5, MongoDB Node.js driver
+- Client: HTML, JavaScript (`fetch`), Bootstrap 5.3
+- API testing: Thunder Client
+
+## 🛢 Data model
 
 Two collections linked by `brewery_id`.
 
@@ -66,11 +72,13 @@ Two collections linked by `brewery_id`.
 | `founded_year` | Year the brewery was founded |
 | `website` | Official website of the brewery |
 
-**Relationship:** `beers.brewery_id` → `breweries.brewery_id` (many beers belong to one brewery). Details shows the brewery of a beer; the API checks that the brewery exists when a beer is saved.
+**Relationship:** `beers.brewery_id` → `breweries.brewery_id` (many beers belong to one brewery). Home and Details show the brewery of a beer; the API checks that the brewery exists when a beer is saved.
 
 The collections contain 30 beers and 14 breweries (see `database/`).
 
-## 🔍 4. Text index
+**Unique indexes:** `beers.beer_id` and `breweries.brewery_id` are unique, so MongoDB rejects a duplicate ID (the API returns `409`). The commands are in `database/indexes.txt`.
+
+## 🔍 Text index
 
 | | |
 |---|---|
@@ -80,19 +88,20 @@ The collections contain 30 beers and 14 breweries (see `database/`).
 | Search query | `{ $text: { $search: query } }`, results sorted by `textScore` |
 | Endpoint | `GET /beers/search?query=ipa` |
 
-The search endpoint passes `query` to `$text` / `$search`, which uses the text index. Search is case-insensitive; an empty `query` returns `400`, no match returns an empty list. The command is also in `database/indexes.txt`.
+The search endpoint passes `query` to `$text` / `$search`, which uses the text index. Search is case-insensitive; an empty `query` returns `400`, no match returns an empty list. The index commands are stored in `database/indexes.txt`.
 
-## 📡 5. API endpoints
+## 📡 API endpoints
 
 Base URL: `http://localhost:3000`
 
 | Method | URL | Description |
 |---|---|---|
 | GET | `/beers` | All beers |
-| GET | `/beers/search?query=` | Text search in beers |
+| GET | `/beers/search?query=` | Text search in beers (uses the text index) |
 | GET | `/beers/:id` | One beer by `beer_id` |
 | GET | `/breweries` | All breweries |
 | GET | `/breweries/:id` | One brewery by `brewery_id` |
+| GET | `/stats` | Statistics computed with aggregation pipelines |
 | POST | `/beers` | Add a new beer |
 | PUT | `/beers/:id` | Edit a beer |
 | DELETE | `/beers/:id` | Delete a beer |
@@ -140,37 +149,58 @@ Returns the updated beer, `404` if the beer does not exist, or `400` for invalid
 
 `DELETE /beers/:id` has no body. Returns `200` with a message, or `404` if the beer does not exist.
 
-## ▶️ 6. How to run
+### Statistics
 
-**Requirements:** Node.js 20.6 or newer (needed for `--env-file`), a MongoDB Atlas cluster, and an internet connection in the browser (Bootstrap and Bootstrap Icons are loaded from a CDN).
+`GET /stats` returns the numbers shown on the Statistics page:
 
-1. Create a database in MongoDB Atlas and import `database/beers.json` into a collection `beers` and `database/breweries.json` into a collection `breweries` (for example in MongoDB Compass: collection → **Add Data** → **Import JSON file**).
-2. Create the text index from `database/indexes.txt` (in mongosh, or in Compass: `beers` → **Indexes** → **Create Index** with `name`, `style` and `description` set to `text`).
-3. In Atlas, open **Network Access** and add your current IP address (repeat when working from a new network).
-4. Go to the backend folder:
+```json
+{
+  "overall": { "beers": 30, "avgAbv": 5.1, "maxAbv": 7.5, "maxAbvName": "Example IPA", "breweries": 14 },
+  "byStyle": [ { "style": "Lager", "beers": 9 } ],
+  "byBrewery": [ { "name": "Example Brewery", "beers": 5 } ]
+}
+```
+
+The values are computed in MongoDB with `$group`, `$sort`, `$project` and `$lookup`. A brewery without beers is listed with `0`.
+
+## 🖥️ Client
+
+The client lives in `client/` and is served by the backend. Every page loads its data with `fetch()` from the REST API; no page connects to MongoDB.
+
+| Screen | File | API calls |
+|---|---|---|
+| Home | `index.html` | `GET /breweries` (names for the table), `GET /beers`, `GET /beers/search?query=` |
+| Details | `details.html` | `GET /beers/:id`, `GET /breweries/:id`, `DELETE /beers/:id` |
+| New / Edit | `form.html` | `GET /breweries` (dropdown), `GET /beers/:id` (Edit), `POST /beers`, `PUT /beers/:id` |
+| Statistics | `stats.html` | `GET /stats` |
+
+- **Home:** all beers when the page opens, search through the API, **Show all** clears the search, a click on a beer name opens its Details, **New beer** opens the form, **Statistics** opens the statistics.
+- **Details:** the beer and the related brewery (found through `brewery_id`), **Edit** opens the form, **Delete** asks for confirmation.
+- **New / Edit:** one form for both; the brewery is chosen by name from a dropdown, `beer_id` is locked when editing, and error messages from the API are shown above the form.
+- After a successful save or delete the client returns to Home, which loads the latest data.
+- If the API is not running, each page shows a message instead of failing silently.
+
+## ▶️ How to run
+
+**Requirements:** Git, Node.js 20.6 or newer, a MongoDB Atlas cluster and an internet connection (Bootstrap is loaded from a CDN).
+
+1. Clone the repository and open it:
    ```
-   cd backend
+   git clone https://github.com/Mikydosh/adb-project.git
+   cd adb-project
    ```
-5. Copy `.env.example` to `.env` and set the values:
-   ```
-   MONGODB_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/
-   DB_NAME=<your database name>
-   PORT=3000
-   ```
-   | Variable | Meaning |
-   |---|---|
-   | `MONGODB_URI` | Atlas connection string (Atlas → Connect → Drivers) |
-   | `DB_NAME` | Name of the database that holds both collections |
-   | `PORT` | Port of the API (optional, default 3000) |
+2. In Atlas, import `database/beers.json` into a collection `beers` and `database/breweries.json` into a collection `breweries` (for example in MongoDB Compass: **Add Data** → **Import JSON file**), then create the indexes from `database/indexes.txt`.
+3. In Atlas → **Network Access**, add your current IP address.
+4. Copy `backend/.env.example` to `backend/.env` and fill in `MONGODB_URI` (Atlas → Connect → Drivers) and `DB_NAME`.
 
    ⚠️ The `.env` file contains the database password. Never commit or share it.
-6. Install the dependencies:
+5. Install the dependencies:
    ```
-   npm install
+   npm install --prefix backend
    ```
-7. Start the backend:
+6. Start the backend from the main project folder:
    ```
-   node --env-file=.env server.js
+   node --env-file=backend/.env backend/server.js
    ```
    The terminal should print `Connected to MongoDB Atlas` and `API running at http://localhost:3000`.
-8. Open **http://localhost:3000** in the browser. The backend serves the `client/` folder, so use this address (opening `client/index.html` from the disk does not work, because the client calls the API with relative URLs).
+7. Open **http://localhost:3000** in the browser (the backend serves the `client/` folder, so opening `client/index.html` from the disk does not work).

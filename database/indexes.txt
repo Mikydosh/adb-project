@@ -1,1 +1,3 @@
 db.beers.createIndex({ name: "text", style: "text", description: "text" })
+db.beers.createIndex({ beer_id: 1 }, { unique: true })
+db.breweries.createIndex({ brewery_id: 1 }, { unique: true })

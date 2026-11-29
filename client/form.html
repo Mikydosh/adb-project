@@ -4,9 +4,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Beer Catalog – Beer form</title>
-  <link rel="icon"
-    href="data:image/svg+xml,<svg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27><text y=%27.9em%27 font-size=%2790%27>🍺</text></svg>">
+  <title>Beer form</title>
+  <link rel="icon" type="image/svg+xml" href="img/hop.svg">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <link href="style.css" rel="stylesheet">
@@ -28,7 +27,6 @@
     <h2 class="page-title mb-3" id="formTitle">New beer</h2>
     <!-- Error messages from the API (hidden when empty) -->
     <ul id="errors" class="alert alert-danger ps-5"></ul>
-
 
     <!-- One form for both jobs: New (POST) and Edit (PUT) -->
     <form id="beerForm" class="table-card p-4">
@@ -171,6 +169,7 @@
         throw new Error("Could not load breweries");
       }
       const breweries = await response.json();
+
       // Alphabetical order for the dropdown
       breweries.sort((a, b) => a.name.localeCompare(b.name));
 
@@ -212,8 +211,8 @@
           return;
         }
 
-        // Saved: open the Details of this beer (for POST the id comes from the answer)
-        window.location.href = "details.html?id=" + encodeURIComponent(id || result.beer_id);
+        // Saved: back to Home, which loads the latest data
+        window.location.href = "index.html";
       } catch (error) {
         showErrors(["The API is not running. Start it with: node --env-file=.env server.js"]);
       }
@@ -222,11 +221,13 @@
     // C. Fill the dropdown first, then (in Edit mode) the beer
     async function start() {
       try {
+        // The brewery names must be in the dropdown before fillForm() selects one of them
         await loadBreweries();
       } catch (error) {
         showErrors(["Could not load the breweries. Is the API running?"]);
         return;
       }
+      // Edit mode: the dropdown is ready, now load the beer
       if (id) {
         loadBeerIntoForm();
       }
