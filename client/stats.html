@@ -124,8 +124,8 @@
             // Four summary tiles
             addTile(summary, stats.overall.beers, "beers");
             addTile(summary, stats.overall.breweries, "breweries");
-            addTile(summary, stats.overall.avgAbv + " %", "average ABV");
-            addTile(summary, stats.overall.maxAbv + " %", "strongest: " + stats.overall.maxAbvName);
+            addTile(summary, stats.overall.avgAbv.toFixed(1) + " %", "average ABV");
+            addTile(summary, stats.overall.maxAbv.toFixed(1) + " %", "strongest: " + stats.overall.maxAbvName);
 
             // Two lists of bars
             showBars("styleRows", stats.byStyle, "style");

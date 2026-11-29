@@ -28,7 +28,7 @@ beer-catalog/
 │   ├── form.html            New / Edit: one form for both
 │   ├── stats.html           Statistics: numbers and bars computed by the API
 │   ├── style.css            custom styles on top of Bootstrap
-│   └── img/hop.svg          logo and favicon
+│   └── img/                 logo and favicon (hop.svg), screenshots/ used in this README
 ├── database/                data and indexes for MongoDB Atlas
 │   ├── beers.json           export of the beers collection (30 documents)
 │   ├── breweries.json       export of the breweries collection (14 documents)
@@ -155,7 +155,7 @@ Returns the updated beer, `404` if the beer does not exist, or `400` for invalid
 
 ```json
 {
-  "overall": { "beers": 30, "avgAbv": 5.1, "maxAbv": 7.5, "maxAbvName": "Example IPA", "breweries": 14 },
+  "overall": { "beers": 30, "avgAbv": 5, "maxAbv": 7, "maxAbvName": "Example IPA", "breweries": 14 },
   "byStyle": [ { "style": "Lager", "beers": 9 } ],
   "byBrewery": [ { "name": "Example Brewery", "beers": 5 } ]
 }
@@ -179,6 +179,14 @@ The client lives in `client/` and is served by the backend. Every page loads its
 - **New / Edit:** one form for both; the brewery is chosen by name from a dropdown, `beer_id` is locked when editing, and error messages from the API are shown above the form.
 - After a successful save or delete the client returns to Home, which loads the latest data.
 - If the API is not running, each page shows a message instead of failing silently.
+
+### Screenshots
+
+| Home | Details |
+|---|---|
+| ![Home](client/img/screenshots/home.png) | ![Details](client/img/screenshots/detail.png) |
+| **Edit** | **Statistics** |
+| ![Edit](client/img/screenshots/form.png) | ![Statistics](client/img/screenshots/stats.png) |
 
 ## ▶️ How to run
 
