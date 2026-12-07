@@ -54,6 +54,33 @@ app.get("/beers", async (req, res) => {
 });
 
 
+app.get("/beers/strong", async (req, res) => {
+    try {
+        // Convert query parameter to a number
+        const minabv = Number(req.query.minabv);
+
+        // Validate the number
+        if ( req.query.minabv === undefined || !Number.isFinite(minabv) || minabv < 0 || minabv > 100) {
+            return res.status(400).json({
+                error: "Give a minimum ABV, for example /beers/strong?minabv=5.5"
+            });
+        }
+
+        // Find beers with ABV greater than or equal to the specified value
+        const beers = await db.collection("beers").find({ abv: { $gte: minabv } }).sort({ abv: -1, name: -1 }).toArray();
+        
+        res.status(200).json(beers);
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            error: "Could not search the beers"
+        });
+    }
+});
+
+
+
 // GET /beers/search?query=...: search beers with the text index
 app.get("/beers/search", async (req, res) => {
     try {
@@ -126,6 +153,58 @@ app.get("/breweries/:id", async (req, res) => {
         res.status(500).json({ error: "Could not read the brewery from the database" });
     }
 });
+
+app.get("/breweries/:id/beers", async (req, res) => {
+    try {
+        const id = Number(req.params.id);
+        if (!Number.isInteger(id)) {
+            return res.status(400).json({ error: "Brewery ID must be a whole number" });
+        }
+        // The same as for beers, now in the breweries collection
+        const brewery = await db.collection("breweries").findOne({ brewery_id: id });
+        if (!brewery) {
+            return res.status(404).json({ error: `Brewery ${id} not found` });
+        }
+        //res.status(200).json(brewery);
+
+        const beers = await db.collection("beers").find({ brewery_id: brewery.brewery_id }).sort({name: 1}).toArray();
+        res.status(200).json(beers);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: "Could not read the brewery from the database" });
+    }
+});
+
+
+app.get("/countries/:id/beers", async (req, res) => {
+    try {
+        const id = req.params.id;
+
+        const breweries = await db.collection("breweries").aggregate([
+            // Choose only breweries from the given country
+            { $match: { country: id } },
+
+            // Join with the beers collection to count how many beers each brewery has
+            { $lookup: { from: "beers", localField: "brewery_id", foreignField: "brewery_id", as: "beers"} },
+
+            // Choose only the brewery name and the count of beers
+            { $project: { _id: 0, beers: { $size: "$beers" }, name: 1 } },
+
+            // Sort by the count of beers in descending order
+            // and then by the brewery name in ascending order
+            { $sort: { beers: -1, name: 1 } }
+        ]).toArray();
+
+        res.status(200).json(breweries);
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            error: "Could not read the brewery from the database"
+        });
+    }
+});
+
 
 
 // --------- STATS ---------

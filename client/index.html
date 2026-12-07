@@ -32,9 +32,9 @@
                 <input id="searchBox" type="text" class="form-control" aria-label="Search beers"
                     placeholder="Search in name, style and description, e.g. ipa">
             </div>
-            <button type="submit" class="btn btn-primary">Search</button>
-            <button type="button" class="btn btn-light" id="showAllButton"><i class="bi bi-arrow-counterclockwise"></i>
-                Show all</button>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i>Search</button>
+            <button type="button" class="btn btn-dark" id="showStrongBeersButton"><i class="bi bi-percent"></i>Strong beers</button>
+            <button type="button" class="btn btn-light" id="showAllButton"><i class="bi bi-arrow-counterclockwise"></i>Show all</button>
         </form>
 
         <!-- Title row: message (filled by showMessage) and the New beer button -->
@@ -139,6 +139,10 @@
             loadBeers();
         });
 
+        document.getElementById("showStrongBeersButton").addEventListener("click", () => {
+            loadStrongBeer();
+        });
+
         // =====================================================================
         // YOUR CODE (Tutorial 9)
         // =====================================================================
@@ -178,6 +182,28 @@
             }
         }
 
+        async function loadStrongBeer() {
+            try {
+                const text = document.getElementById("searchBox").value.trim();
+                if (text === "") {
+                    showMessage("Search failed (status " + response.status + ")");
+                    return;
+                }
+
+                const response = await fetch("/beers/strong?minabv="+ encodeURIComponent(text));
+                if (!response.ok) {
+                    showMessage("Could not load the beers (status " + response.status + ")");
+                    return;
+                }
+                const beers = await response.json();
+
+                // just show json of the strongest beer
+                showBeers(beers);
+            } catch (error) {
+                showMessage("The API is not running. Start it with: node --env-file=.env server.js");
+            }
+        }
+
         // GET /beers/search?query=...: search with the text index (empty text = show all)
         async function searchBeers() {
             // The text typed by the user (spaces at both ends removed)
@@ -199,6 +225,8 @@
                 showMessage("The API is not running. Start it with: node --env-file=.env server.js");
             }
         }
+
+
 
         // When the page opens: brewery names first, then all beers
         async function start() {
